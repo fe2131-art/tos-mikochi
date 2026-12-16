@@ -111,23 +111,14 @@ services:
       - USERNAME=admin
       - NO_AUTH=false
       - HOME=/tmp
-    user: "0:0"
-    # user: "0:0" is DELIBERATE
-    # for the start wrapper only:
-    # the wrapper must generate
-    # the initial password and
-    # chown the app data folder
-    # to the nobody user, then
-    # drops privileges with
-    # setpriv to that
-    # unprivileged user
-    # (65534:65534) for Mikochi
-    # itself; the image ships
-    # with no User of its own
-    # and would otherwise run as
-    # root. This root exemption
-    # is disclosed in the .lang
-    # in all 26 languages.
+    user: "65534:65534"
+    # user: "65534:65534" (nobody):
+    # the wrapper now runs as nobody
+    # directly, generates the initial
+    # password in the app data folder
+    # as nobody, and Mikochi itself
+    # runs as nobody; the image ships
+    # with no User of its own.
     # Third-party API
     # disclosure: Mikochi makes
     # no outbound calls and
@@ -177,11 +168,7 @@ services:
         fi
         PASSWORD=$$(cat /config/initial-password.txt)
         export PASSWORD
-        chown -R 65534:65534 /config
-        if [ "$$(stat -c %u /data)" != "65534" ]; then
-          chown -R 65534:65534 /data
-        fi
-        exec setpriv --reuid=65534 --regid=65534 --clear-groups mikochi
+        exec mikochi
     # Healthcheck: Mikochi's own
     # unauthenticated /ready
     # endpoint must answer 200.
