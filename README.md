@@ -1,6 +1,6 @@
 # mikochi for TOS 7 (TerraMaster App Center package)
 
-A TOS 7 Docker application package for mikochi 1.14.1-1,
+A TOS 7 Docker application package for mikochi 1.14.2-1,
 packaged unmodified from the official upstream Docker image.
 Official site: https://github.com/zer0tonin/Mikochi
 Help / documentation: https://github.com/zer0tonin/Mikochi
