@@ -30,7 +30,7 @@ services:
     # external database is
     # needed; file metadata
     # comes from the filesystem.
-    image: zer0tonin/mikochi:1.14.1
+    image: zer0tonin/mikochi:1.14.2
     container_name: __APP_ID__
     restart: unless-stopped
     # The app data folder's
@@ -136,12 +136,29 @@ services:
     # generate a random
     # 32-hex-character password
     # from /dev/urandom into
-    # /config/initial-password.txt
-    # with mode 600, then export
-    # it as PASSWORD for
-    # Mikochi. An existing
-    # password file is never
-    # overwritten, so the
+    # initial-password.txt with
+    # mode 600, then export it
+    # as PASSWORD for Mikochi.
+    # D18: the TOS app data
+    # folder may be mounted
+    # root-owned and unwritable
+    # by uid 65534, so the
+    # wrapper first probes
+    # /config writability and
+    # falls back to a temporary
+    # in-container file
+    # (/tmp/mikochi-live/
+    # initial-password.txt)
+    # when /config cannot be
+    # written, so the service
+    # stays up instead of
+    # restarting. In fallback
+    # mode a fresh random
+    # password is generated on
+    # every restart (read it
+    # with docker exec). An
+    # existing password file is
+    # never overwritten, so the
     # password survives
     # recreation; editing the
     # file and restarting the
@@ -153,20 +170,34 @@ services:
     # logs in, root/pass and
     # admin/pass are rejected,
     # and unauthenticated API
-    # access is rejected.
+    # access is rejected. The
+    # password is never written
+    # to the logs.
     entrypoint:
       - /bin/sh
       - -c
       - |
         set -e
-        mkdir -p /data /config
-        if [ ! -s /config/initial-password.txt ]; then
+        mkdir -p /data /config 2>/dev/null || true
+        PWFILE=/config/initial-password.txt
+        LIVE=/tmp/mikochi-live/initial-password.txt
+        if [ -s "$$PWFILE" ] && [ -r "$$PWFILE" ]; then
+          :
+        elif [ -s "$$LIVE" ] && [ -r "$$LIVE" ]; then
+          PWFILE="$$LIVE"
+        elif touch /config/.wprobe 2>/dev/null && rm -f /config/.wprobe && { [ ! -e "$$PWFILE" ] || [ -w "$$PWFILE" ]; }; then
+          :
+        else
+          mkdir -p /tmp/mikochi-live
+          PWFILE="$$LIVE"
+        fi
+        if [ ! -s "$$PWFILE" ]; then
           pw=$$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
           umask 077
-          printf '%s\n' "$$pw" > /config/initial-password.txt
-          chmod 600 /config/initial-password.txt
+          printf '%s\n' "$$pw" > "$$PWFILE"
+          chmod 600 "$$PWFILE"
         fi
-        PASSWORD=$$(cat /config/initial-password.txt)
+        PASSWORD=$$(cat "$$PWFILE")
         export PASSWORD
         exec mikochi
     # Healthcheck: Mikochi's own
