@@ -3,7 +3,7 @@
 import gzip, hashlib, io, json, re, tarfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
-KEY = 'mikochi'; APP_ID = 'mikochi-fe2131art'; VERSION = '1.14.1-1'
+KEY = 'mikochi'; APP_ID = 'mikochi-fe2131art'; VERSION = '1.14.2-1'
 HOST_PORT = 18566; PUBLISHER = 'fe2131-art'
 HELP_URL = 'https://github.com/zer0tonin/Mikochi'; OFFICIAL_URL = 'https://github.com/zer0tonin/Mikochi'
 CATEGORY = 'Utilities'
